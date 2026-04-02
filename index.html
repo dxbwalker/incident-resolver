@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Incident-to-Resolution Pipeline | Cursor Hack London 2026</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
+<style>
+  :root {
+    --r-background-color: #0a0a0f;
+    --r-main-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --r-heading-font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --r-main-color: #e0e0e0;
+    --r-heading-color: #ffffff;
+    --accent: #ff6b35;
+    --accent2: #00d4aa;
+    --accent3: #6c63ff;
+  }
+  .reveal { font-size: 28px; }
+  .reveal h1 { font-size: 2.2em; font-weight: 800; letter-spacing: -0.03em; }
+  .reveal h2 { font-size: 1.6em; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+  .reveal h3 { font-size: 1.2em; font-weight: 600; color: var(--accent2); }
+  .reveal p, .reveal li { line-height: 1.6; }
+  .reveal .slides section { text-align: left; padding: 20px 40px; }
+  .reveal .slides section.center-slide { text-align: center; }
+
+  /* Title slide */
+  .title-slide h1 {
+    font-size: 2.5em;
+    background: linear-gradient(135deg, #ff6b35, #ff8f65);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 0.2em;
+  }
+  .title-slide .subtitle {
+    font-size: 1.1em; color: #888; margin-top: 0; font-weight: 400;
+  }
+  .title-slide .tagline {
+    font-size: 1.4em; color: var(--accent2); margin-top: 1em; font-weight: 600;
+  }
+  .title-slide .meta {
+    font-size: 0.7em; color: #555; margin-top: 2em;
+  }
+
+  /* Stat cards */
+  .stat-row { display: flex; gap: 20px; justify-content: center; margin: 30px 0; flex-wrap: wrap; }
+  .stat-card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 24px 32px; text-align: center; flex: 1; min-width: 140px;
+  }
+  .stat-card .number { font-size: 2.4em; font-weight: 800; color: var(--accent); }
+  .stat-card .label { font-size: 0.7em; color: #888; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+  .stat-card.green .number { color: var(--accent2); }
+  .stat-card.purple .number { color: var(--accent3); }
+
+  /* Screenshot styling */
+  .screenshot {
+    border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4); max-height: 420px; width: auto;
+    margin: 15px auto; display: block;
+  }
+  .screenshot-wide { max-height: 380px; max-width: 90%; }
+  .screenshot-tall { max-height: 450px; }
+  .screenshot-caption {
+    text-align: center; font-size: 0.65em; color: #666; margin-top: 8px; font-style: italic;
+  }
+
+  /* Flow diagram */
+  .flow-diagram {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin: 30px 0; flex-wrap: wrap;
+  }
+  .flow-box {
+    background: rgba(255,107,53,0.15); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 12px 18px; font-size: 0.8em; font-weight: 600;
+    text-align: center; color: var(--accent);
+  }
+  .flow-box.green { background: rgba(0,212,170,0.15); border-color: var(--accent2); color: var(--accent2); }
+  .flow-box.purple { background: rgba(108,99,255,0.15); border-color: var(--accent3); color: var(--accent3); }
+  .flow-arrow { font-size: 1.4em; color: #444; }
+
+  /* Pipeline steps */
+  .pipeline-steps { list-style: none; padding: 0; margin: 20px 0; }
+  .pipeline-steps li {
+    padding: 10px 16px; margin: 6px 0; border-radius: 8px; font-size: 0.85em;
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.03); border-left: 3px solid var(--accent);
+  }
+  .pipeline-steps li .step-num {
+    background: var(--accent); color: #000; font-weight: 800; border-radius: 50%;
+    width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.8em; flex-shrink: 0;
+  }
+  .pipeline-steps li:nth-child(4) { border-left-color: var(--accent2); }
+  .pipeline-steps li:nth-child(4) .step-num { background: var(--accent2); }
+  .pipeline-steps li:nth-child(5) { border-left-color: var(--accent3); }
+  .pipeline-steps li:nth-child(5) .step-num { background: var(--accent3); }
+  .pipeline-steps li:nth-child(6) { border-left-color: var(--accent3); }
+  .pipeline-steps li:nth-child(6) .step-num { background: var(--accent3); }
+
+  /* Two column layout */
+  .two-col { display: flex; gap: 30px; align-items: flex-start; }
+  .two-col .col { flex: 1; }
+  .two-col .col-wide { flex: 1.5; }
+
+  /* Badge */
+  .badge {
+    display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.6em;
+    font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    vertical-align: middle; margin-left: 8px;
+  }
+  .badge-orange { background: rgba(255,107,53,0.2); color: var(--accent); }
+  .badge-green { background: rgba(0,212,170,0.2); color: var(--accent2); }
+  .badge-purple { background: rgba(108,99,255,0.2); color: var(--accent3); }
+
+  /* Judge Q&A */
+  .qa-item { margin: 16px 0; }
+  .qa-item .q {
+    font-weight: 700; color: var(--accent); font-size: 0.9em;
+    margin-bottom: 4px;
+  }
+  .qa-item .a { color: #ccc; font-size: 0.85em; font-style: italic; }
+
+  /* Tech stack badges */
+  .tech-badges { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+  .tech-badge {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 6px; padding: 8px 14px; font-size: 0.7em; font-weight: 600;
+  }
+
+  /* Scoring table */
+  .score-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.75em; }
+  .score-table th { text-align: left; color: #888; padding: 8px; border-bottom: 1px solid #333; font-weight: 600; }
+  .score-table td { padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .score-table .pts { color: var(--accent); font-weight: 700; text-align: right; }
+  .score-table tr:last-child td { border-bottom: 2px solid var(--accent); font-weight: 700; }
+
+  /* Highlight box */
+  .highlight-box {
+    background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.3);
+    border-radius: 10px; padding: 20px 24px; margin: 16px 0;
+  }
+
+  .fragment.fade-in-then-semi-out.visible:not(.current-fragment) { opacity: 0.4; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- SLIDE 1: Title -->
+<section class="center-slide title-slide" data-background-gradient="radial-gradient(ellipse at center, #1a1020 0%, #0a0a0f 70%)">
+  <h1>Incident-to-Resolution<br>Pipeline</h1>
+  <p class="subtitle">Always-On Agents &mdash; Cursor Hack London 2026</p>
+  <p class="tagline">"Debug at 3am? Not anymore."</p>
+  <p class="meta">Dmitriy Disskiy &bull; @dxbwalker &bull; April 2026</p>
+</section>
+
+<!-- SLIDE 2: The Problem -->
+<section>
+  <h2>The Problem</h2>
+  <div class="highlight-box" style="font-size: 1.1em; text-align: center; margin-top: 30px;">
+    <p style="color: #ff6b35; font-weight: 600; margin: 0;">It's 3am. PagerDuty screams.</p>
+    <p style="color: #aaa; margin: 12px 0 0 0;">You open your laptop half-asleep, spend <strong style="color: #fff;">45 minutes</strong> finding the bug,<br>
+    write a fix, open a PR, post to Slack, create a ticket.</p>
+  </div>
+  <div class="stat-row" style="margin-top: 40px;">
+    <div class="stat-card">
+      <div class="number">45m</div>
+      <div class="label">Avg time to first fix</div>
+    </div>
+    <div class="stat-card green">
+      <div class="number">6</div>
+      <div class="label">Manual steps per incident</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="number">3am</div>
+      <div class="label">When it always happens</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: The Solution -->
+<section>
+  <h2>Our Solution</h2>
+  <p style="font-size: 1.1em; color: #ccc;">A <strong style="color: var(--accent2);">Cursor Automation</strong> that does all of it &mdash; in under <strong style="color: var(--accent);">2 seconds</strong>.</p>
+  <div class="flow-diagram" style="margin-top: 30px;">
+    <div class="flow-box">PagerDuty<br><span style="font-size:0.7em;font-weight:400;">Incident fires</span></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box green">Cursor Agent<br><span style="font-size:0.7em;font-weight:400;">Investigates &amp; fixes</span></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box purple">White Circle<br><span style="font-size:0.7em;font-weight:400;">Safety validation</span></div>
+    <span class="flow-arrow">&rarr;</span>
+    <div class="flow-box">GitHub PR<br><span style="font-size:0.7em;font-weight:400;">Ready for review</span></div>
+  </div>
+  <div class="flow-diagram" style="margin-top: 0;">
+    <div style="width: 200px;"></div>
+    <div style="width: 200px;"></div>
+    <div style="width: 10px;"></div>
+    <div class="flow-box" style="background: rgba(108,99,255,0.1); border-color: #444; color: #999;">
+      Slack<br><span style="font-size:0.7em;font-weight:400;">Team notified</span>
+    </div>
+    <span style="font-size:0.8em;color:#444;">+</span>
+    <div class="flow-box" style="background: rgba(108,99,255,0.1); border-color: #444; color: #999;">
+      Linear<br><span style="font-size:0.7em;font-weight:400;">Ticket created</span>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: Pipeline Steps -->
+<section>
+  <h2>6-Step Pipeline</h2>
+  <ul class="pipeline-steps">
+    <li><span class="step-num">1</span> <strong>Parse</strong> &mdash; Extract incident ID, severity, service, error keywords</li>
+    <li><span class="step-num">2</span> <strong>Investigate</strong> &mdash; Search codebase + git history for root cause</li>
+    <li><span class="step-num">3</span> <strong>Fix</strong> &mdash; Generate minimal targeted fix on a new branch</li>
+    <li><span class="step-num">4</span> <strong>Safety Check</strong> &mdash; White Circle validates the AI-generated code</li>
+    <li><span class="step-num">5</span> <strong>PR Created</strong> &mdash; Full root cause analysis + safety report in PR body</li>
+    <li><span class="step-num">6</span> <strong>Notify</strong> &mdash; Slack summary + Linear tracking ticket</li>
+  </ul>
+  <p style="text-align: center; color: #666; font-size: 0.8em; margin-top: 20px;">Human reviews and merges. We never auto-merge.</p>
+</section>
+
+<!-- SLIDE 5: Live Demo — Server Ready -->
+<section>
+  <h2>Demo: Agent Waiting <span class="badge badge-green">LIVE</span></h2>
+  <p style="color: #888; font-size: 0.85em;">Always on. Zero cost when idle.</p>
+  <img src="images/image1.png" class="screenshot screenshot-wide" alt="Webhook server running">
+  <p class="screenshot-caption">Webhook server listening on port 8081 &mdash; ready for incidents</p>
+</section>
+
+<!-- SLIDE 6: Trigger -->
+<section>
+  <h2>Demo: Fire the Incident</h2>
+  <p style="color: #888; font-size: 0.85em;">One command. Then silence. Let the agent work.</p>
+  <img src="images/image2.png" class="screenshot screenshot-wide" alt="Trigger demo script">
+  <p class="screenshot-caption">./trigger_demo.sh &mdash; incident accepted (HTTP 202)</p>
+</section>
+
+<!-- SLIDE 7: Pipeline Execution -->
+<section>
+  <h2>Demo: Full Pipeline Run</h2>
+  <p style="color: #888; font-size: 0.85em;">All 6 steps complete. Resolution in seconds.</p>
+  <img src="images/image3.png" class="screenshot screenshot-wide" alt="Full pipeline execution">
+  <p class="screenshot-caption">Parse &rarr; Investigate &rarr; Fix &rarr; Safety Check &rarr; PR &rarr; Notify &mdash; all automated</p>
+</section>
+
+<!-- SLIDE 8: Evidence — GitHub Repo -->
+<section>
+  <h2>Evidence: GitHub Repository</h2>
+  <img src="images/image5.png" class="screenshot screenshot-wide" alt="GitHub repository">
+  <p class="screenshot-caption">github.com/dxbwalker/incident-resolver &mdash; Python + Shell, fully open source</p>
+</section>
+
+<!-- SLIDE 9: Evidence — Pull Request -->
+<section>
+  <h2>Evidence: Auto-Generated PR</h2>
+  <div class="two-col">
+    <div class="col">
+      <img src="images/image6.png" class="screenshot screenshot-tall" alt="GitHub PR with root cause analysis" style="max-height: 500px;">
+    </div>
+    <div class="col" style="font-size: 0.8em;">
+      <h3>PR Body Includes:</h3>
+      <ul>
+        <li>Incident ID &amp; severity</li>
+        <li>PagerDuty link</li>
+        <li><strong>Root Cause Analysis</strong><br>
+          <span style="color:#888;">Files investigated, keywords searched, git history reviewed</span></li>
+        <li><strong>White Circle Safety Check</strong><br>
+          <span style="color:var(--accent2);">Score: 1.0/1.0 &mdash; PASSED</span></li>
+        <li>Fix description &amp; branch name</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 10: Evidence — Ready to Merge -->
+<section>
+  <h2>Evidence: Ready to Merge</h2>
+  <img src="images/image8.png" class="screenshot screenshot-tall" style="max-height: 480px;" alt="PR ready to merge">
+  <p class="screenshot-caption">Checks passed. Human just needs to click merge.</p>
+</section>
+
+<!-- SLIDE 11: Evidence — Slack -->
+<section>
+  <h2>Evidence: Slack Notification</h2>
+  <img src="images/image7.png" class="screenshot screenshot-wide" alt="Slack incident notification">
+  <div style="margin-top: 16px; font-size: 0.85em;">
+    <p>The Slack message includes:</p>
+    <ul style="color: #aaa;">
+      <li>Incident title &amp; root cause</li>
+      <li>Safety check status: <strong style="color: var(--accent2);">PASSED</strong></li>
+      <li>One-click <strong>"Review PR"</strong> button</li>
+      <li>"Auto-generated fix &mdash; requires human review before merge"</li>
+    </ul>
+  </div>
+</section>
+
+<!-- SLIDE 12: Evidence — Linear -->
+<section>
+  <h2>Evidence: Linear Ticket</h2>
+  <img src="images/image4.png" class="screenshot screenshot-wide" alt="Slack channel with integrations" style="max-height: 300px;">
+  <div class="highlight-box" style="margin-top: 20px; text-align: center;">
+    <p style="margin: 0; font-size: 0.9em;">
+      <strong style="color: var(--accent2);">linear.app/bldra/issue/BLD-14</strong><br>
+      <span style="color: #888;">Incident-DEMO-201508: IndexError in /users endpoint</span>
+    </p>
+    <p style="margin: 10px 0 0 0; color: #666; font-size: 0.75em;">Team can track, assign, and prioritize &mdash; without touching a keyboard.</p>
+  </div>
+</section>
+
+<!-- SLIDE 13: Tech Stack -->
+<section>
+  <h2>Tech Stack</h2>
+  <div class="two-col" style="margin-top: 20px;">
+    <div class="col">
+      <h3>Core Runtime</h3>
+      <div class="tech-badges">
+        <span class="tech-badge" style="border-color: var(--accent);">Cursor Automations</span>
+        <span class="tech-badge">Python 3.12</span>
+        <span class="tech-badge">Flask</span>
+      </div>
+      <h3 style="margin-top: 24px;">Integrations</h3>
+      <div class="tech-badges">
+        <span class="tech-badge" style="border-color: var(--accent2);">GitHub API</span>
+        <span class="tech-badge">Slack Webhooks</span>
+        <span class="tech-badge">Linear GraphQL</span>
+        <span class="tech-badge">PagerDuty V3</span>
+      </div>
+    </div>
+    <div class="col">
+      <h3>AI Safety</h3>
+      <div class="tech-badges">
+        <span class="tech-badge" style="border-color: var(--accent3);">White Circle API</span>
+      </div>
+      <h3 style="margin-top: 24px;">Key Design Choices</h3>
+      <ul style="font-size: 0.8em; color: #aaa;">
+        <li>Never auto-merges &mdash; human in the loop</li>
+        <li>Safety check before every PR</li>
+        <li>Zero cost when idle</li>
+        <li>Works on any repo + any incident</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 14: Scoring -->
+<section>
+  <h2>Track: Always-On Agents</h2>
+  <div class="two-col">
+    <div class="col-wide">
+      <table class="score-table">
+        <tr><th>Criteria</th><th style="text-align:right;">Max</th><th style="text-align:right;">Our Fit</th></tr>
+        <tr><td>Concrete Workflow Value</td><td class="pts">30</td><td class="pts">Incident response is universal pain</td></tr>
+        <tr><td>Track Fit</td><td class="pts">25</td><td class="pts">Webhook trigger, always-on, no human</td></tr>
+        <tr><td>Reliability &amp; Verification</td><td class="pts">20</td><td class="pts">White Circle safety gate</td></tr>
+        <tr><td>Technical Execution</td><td class="pts">15</td><td class="pts">4 real integrations, clean Python</td></tr>
+        <tr><td>Demo Clarity</td><td class="pts">10</td><td class="pts">Live trigger &rarr; 4 systems light up</td></tr>
+        <tr><td><strong>Total</strong></td><td class="pts"><strong>100</strong></td><td class="pts"></td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <h3>Side Quests</h3>
+      <div style="font-size: 0.8em; margin-top: 12px;">
+        <p><span style="color: var(--accent);">Best Cursor-Native Workflow</span><br>
+        <span style="color: #888;">Built entirely on Cursor Automations</span></p>
+        <p><span style="color: var(--accent2);">Best Use of AI Safety</span><br>
+        <span style="color: #888;">White Circle validates every fix</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 15: Results -->
+<section class="center-slide">
+  <h2>Results</h2>
+  <div class="stat-row" style="margin-top: 30px;">
+    <div class="stat-card">
+      <div class="number">&lt;2s</div>
+      <div class="label">Incident to PR</div>
+    </div>
+    <div class="stat-card green">
+      <div class="number">6</div>
+      <div class="label">Automated steps</div>
+    </div>
+    <div class="stat-card purple">
+      <div class="number">4</div>
+      <div class="label">Systems integrated</div>
+    </div>
+    <div class="stat-card">
+      <div class="number">$0</div>
+      <div class="label">Cost when idle</div>
+    </div>
+  </div>
+  <div class="highlight-box" style="max-width: 600px; margin: 30px auto; text-align: center;">
+    <p style="margin: 0; font-size: 1.1em; color: var(--accent2); font-weight: 600;">
+      Every incident gets a first-pass investigation, a safety-checked fix PR,<br>
+      a Slack summary, and a Linear ticket &mdash; while you sleep.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 16: Judge Q&A -->
+<section>
+  <h2>Anticipated Questions</h2>
+  <div class="qa-item">
+    <div class="q">"What if the fix is wrong?"</div>
+    <div class="a">White Circle checks it first, then a human reviews before merge &mdash; we never auto-merge.</div>
+  </div>
+  <div class="qa-item">
+    <div class="q">"Is this just a script?"</div>
+    <div class="a">It's a Cursor Automation with live codebase context. It reads files, checks git history. It understands the code, it doesn't just template a PR.</div>
+  </div>
+  <div class="qa-item">
+    <div class="q">"What does it cost?"</div>
+    <div class="a">Zero when idle. You only pay for the seconds the agent actually runs.</div>
+  </div>
+  <div class="qa-item">
+    <div class="q">"Can it handle real incidents?"</div>
+    <div class="a">Yes &mdash; swap ./trigger_demo.sh for a PagerDuty webhook and it works identically on any real repo.</div>
+  </div>
+</section>
+
+<!-- SLIDE 17: Close -->
+<section class="center-slide" data-background-gradient="radial-gradient(ellipse at center, #1a1020 0%, #0a0a0f 70%)">
+  <h1 style="font-size: 2em; background: linear-gradient(135deg, #ff6b35, #00d4aa); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+    Never debug at 3am again.
+  </h1>
+  <p style="color: #888; margin-top: 30px; font-size: 0.9em;">
+    <strong style="color: #ccc;">Incident-to-Resolution Pipeline</strong><br>
+    Always-On Agents &bull; Cursor Hack London 2026
+  </p>
+  <div class="tech-badges" style="justify-content: center; margin-top: 30px;">
+    <span class="tech-badge" style="border-color: var(--accent);">github.com/dxbwalker/incident-resolver</span>
+  </div>
+  <p style="color: #444; font-size: 0.65em; margin-top: 40px;">Dmitriy Disskiy &bull; Built with Cursor</p>
+</section>
+
+</div><!-- /slides -->
+</div><!-- /reveal -->
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>
+Reveal.initialize({
+  hash: true,
+  slideNumber: 'c/t',
+  transition: 'fade',
+  transitionSpeed: 'fast',
+  center: false,
+  width: 1200,
+  height: 700,
+  margin: 0.04,
+  controls: true,
+  progress: true,
+  history: true,
+});
+</script>
+</body>
+</html>
