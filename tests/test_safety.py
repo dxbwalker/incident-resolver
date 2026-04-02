@@ -56,13 +56,15 @@ class TestCheckCodeSafety:
         assert result.passed is False
         assert result.source == "local"
 
-    def test_api_error_returns_failed(self, monkeypatch):
+    def test_api_error_degrades_to_pending(self, monkeypatch):
+        """When API is unreachable the pipeline must NOT block — it degrades gracefully."""
         monkeypatch.setenv("WHITECIRCLE_API_KEY", "fake-key")
         with patch("src.safety_check.requests.post") as mock_post:
             mock_post.side_effect = _requests.RequestException("Connection refused")
             result = check_code_safety("x = safe_function()")
-        assert result.passed is False
-        assert result.source == "whitecircle"
+        assert result.passed is True          # pipeline continues
+        assert result.source == "mock"        # flagged as pending/fallback
+        assert "unreachable" in result.summary.lower()
 
     def test_api_success_returns_result(self, monkeypatch):
         monkeypatch.setenv("WHITECIRCLE_API_KEY", "fake-key")

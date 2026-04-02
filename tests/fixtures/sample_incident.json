@@ -1,0 +1,19 @@
+{
+  "event": {
+    "data": {
+      "id": "TEST001",
+      "title": "IndexError in /users endpoint",
+      "urgency": "high",
+      "service": {
+        "summary": "demo-api"
+      },
+      "body": {
+        "details": {
+          "body": "IndexError: list index out of range in app.py line 15 — GET /users/5 returned 500"
+        }
+      },
+      "html_url": "https://pagerduty.com/incidents/TEST001",
+      "created_at": "2026-04-02T19:00:00Z"
+    }
+  }
+}

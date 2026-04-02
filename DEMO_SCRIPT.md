@@ -33,55 +33,70 @@
 
 ## [1:00 – 2:30] LIVE DEMO (90s) — THE MONEY SHOT
 
-### Setup (do this BEFORE the demo starts)
-- [ ] Terminal window open in `incident-resolver/`
-- [ ] GitHub repo open in browser — `https://github.com/your-org/incident-resolver`
+### Setup (do this BEFORE the demo starts — takes 30 seconds)
+- [ ] **Terminal A** — server running: `source .venv/bin/activate && python -m src.webhook_server`
+- [ ] **Terminal B** — ready to fire: `./trigger_demo.sh`
+- [ ] GitHub repo open: `https://github.com/dxbwalker/incident-resolver`
 - [ ] Slack channel open
-- [ ] Linear board open
+- [ ] Linear board open: `https://linear.app/bldra`
 
-### Step 1 — Show the buggy app
-Open `demo-app/app.py` in Cursor:
-> *"Here's our demo app. Notice line 15 — no bounds check.
-> GET /users/5 will throw IndexError: list index out of range."*
+### Step 1 — Show the buggy app (15s)
+Open `demo-app/app.py` in Cursor, point at line 15:
+> *"Here's our demo app. Line 15 — no bounds check at all.
+> GET /users/5 crashes with IndexError: list index out of range.
+> This is the incident we're about to receive."*
 
-### Step 2 — Fire the incident
-```bash
-# Paste this into terminal — do it LIVE
-curl -X POST YOUR_CURSOR_WEBHOOK_URL \
-  -H "Content-Type: application/json" \
-  -d '{
-    "event": {
-      "data": {
-        "id": "TEST001",
-        "title": "IndexError in /users endpoint",
-        "urgency": "high",
-        "service": {"summary": "demo-api"},
-        "body": {"details": {"body": "IndexError: list index out of range in app.py line 15"}},
-        "html_url": "https://pagerduty.com/incidents/TEST001",
-        "created_at": "2026-04-02T19:00:00Z"
-      }
-    }
-  }'
+### Step 2 — Show the pipeline server running (10s)
+Point at Terminal A:
+> *"This is our always-on agent — it's been listening since before you walked in."*
+
+```
+╔══════════════════════════════════════════════════════╗
+║   🚨 Incident-to-Resolution Pipeline                 ║
+║   Webhook Server — Cursor Hack London 2026           ║
+╠══════════════════════════════════════════════════════╣
+║   POST http://localhost:8080/incident                ║
+╚══════════════════════════════════════════════════════╝
 ```
 
-> *"I just fired a PagerDuty incident. Watch."*
+### Step 3 — Fire the incident (5s)
+Switch to Terminal B and run:
+```bash
+./trigger_demo.sh
+```
 
-### Step 3 — Show the Cursor Automation working
-Switch to the **Cursor Automations panel** — show the agent running:
+> *"Incident fired. Watch Terminal A."*
 
-> *"The agent is now reading our codebase, searching for IndexError, reading
-> app.py, checking git history..."*
+### Step 4 — Watch the pipeline execute LIVE (30s)
+Terminal A shows each step in real time:
+```
+STEP 1 — Parsing incident payload …
+  → Incident #TEST001 | HIGH | demo-api
+STEP 2 — Investigating root cause …
+  → Keywords: ['indexerror', 'users', 'endpoint', 'list', 'index']
+STEP 3 — Generating fix on branch 'fix/incident-TEST001' …
+STEP 4 — Running White Circle safety check … → PASSED
+STEP 5 — Creating Pull Request …
+STEP 6 — Sending notifications …
+  → Slack: SENT  |  Linear: BLD-7 created
+=== INCIDENT RESOLUTION COMPLETE === elapsed: 1s
+```
 
-### Step 4 — Show the PR appear (GitHub tab)
-> *"There — the PR. [AUTO-FIX] Incident #TEST001.*
-> *Look at the PR body: root cause analysis, files it read, safety check result.*
-> *White Circle scanned the diff and gave it a 0.95 safety score."*
+> *"Root cause identified. Fix branch created. Safety checked. 1 second."*
 
-### Step 5 — Show Slack
-> *"Slack message landed. Incident title, root cause, link to PR, time taken."*
+### Step 5 — Show Slack (10s)
+Switch to Slack:
+> *"Message already here. Incident title, root cause, safety status, one-click to the PR."*
 
-### Step 6 — Show Linear (optional, if time)
-> *"And the Linear ticket for the team to track it."*
+### Step 6 — Show Linear (10s)
+Switch to Linear board:
+> *"Ticket created automatically. Team can track it without touching a keyboard."*
+
+### Step 7 — Show the PR body (15s)
+Open `pr_body.md` in Cursor (written by the pipeline):
+> *"This is what the PR looks like — root cause analysis, files investigated,
+> White Circle safety report, elapsed time. Human reviews and merges.
+> That's it."*
 
 ---
 
