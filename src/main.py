@@ -15,6 +15,8 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -154,17 +156,95 @@ Branch: `{branch}`
 > Created by Cursor Incident Resolution Agent in {elapsed}s.
 """
 
-    # In real Cursor Automation run, this would be:
-    #   subprocess.run(["gh", "pr", "create", "--title", ..., "--body", pr_body])
-    #   pr_url = subprocess.check_output(["gh", "pr", "view", "--json", "url", "-q", ".url"]).decode().strip()
-    pr_url = f"https://github.com/your-org/incident-resolver/pull/new/{branch}"
-    logger.info("  → PR body assembled (%d chars)", len(pr_body))
-    logger.info("  → PR URL (placeholder): %s", pr_url)
-
     pr_body_path = Path("pr_body.md")
     pr_body_path.write_text(pr_body)
-    logger.info("  → PR body written to %s", pr_body_path)
+    logger.info("  → PR body assembled (%d chars)", len(pr_body))
+
+    pr_url = _create_github_pr(incident, branch, pr_body, pr_body_path)
     return pr_url
+
+
+def _create_github_pr(incident: "Incident", branch: str, pr_body: str, pr_body_path: Path) -> str:
+    """
+    Create a real GitHub PR using gh CLI.
+    Commits an INVESTIGATION.md to the fix branch so the PR has content.
+    Falls back to a direct GitHub URL if gh is unavailable.
+    """
+    REPO = "dxbwalker/incident-resolver"
+    fallback_url = f"https://github.com/{REPO}/compare/main...{branch}?expand=1"
+
+    try:
+        # Write the investigation file that will be committed to the fix branch
+        investigation = Path("INVESTIGATION.md")
+        investigation.write_text(
+            f"# Investigation: Incident #{incident.id}\n\n"
+            f"**Title:** {incident.title}\n"
+            f"**Service:** {incident.service}\n"
+            f"**Severity:** {incident.severity}\n\n"
+            f"## Root Cause\n\n"
+            f"Keywords searched: {', '.join(incident.search_keywords())}\n\n"
+            f"See PR body for full analysis.\n"
+        )
+
+        repo_root = Path(__file__).parent.parent
+
+        # Create branch, commit investigation file, push
+        cmds = [
+            ["git", "checkout", "-b", branch],
+            ["git", "add", str(investigation)],
+            ["git", "commit", "-m", f"investigation: incident #{incident.id} — {incident.title[:60]}"],
+            ["git", "push", "origin", branch],
+        ]
+        for cmd in cmds:
+            result = subprocess.run(cmd, cwd=repo_root, capture_output=True, text=True)
+            if result.returncode != 0:
+                logger.warning("  git cmd failed: %s\n%s", " ".join(cmd), result.stderr.strip())
+                # Branch may already exist — continue
+                if "already exists" not in result.stderr and "nothing to commit" not in result.stderr:
+                    raise RuntimeError(result.stderr.strip())
+
+        # Create the PR
+        pr_result = subprocess.run(
+            [
+                "gh", "pr", "create",
+                "--repo", REPO,
+                "--head", branch,
+                "--base", "main",
+                "--title", incident.pr_title(),
+                "--body-file", str(pr_body_path),
+            ],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+        )
+
+        if pr_result.returncode == 0:
+            pr_url = pr_result.stdout.strip()
+            logger.info("  → PR created: %s", pr_url)
+            # Clean up: return to main
+            subprocess.run(["git", "checkout", "main"], cwd=repo_root, capture_output=True)
+            return pr_url
+
+        # PR may already exist — try to get its URL
+        view_result = subprocess.run(
+            ["gh", "pr", "view", branch, "--repo", REPO, "--json", "url", "-q", ".url"],
+            cwd=repo_root, capture_output=True, text=True,
+        )
+        if view_result.returncode == 0 and view_result.stdout.strip():
+            pr_url = view_result.stdout.strip()
+            logger.info("  → Existing PR: %s", pr_url)
+            subprocess.run(["git", "checkout", "main"], cwd=repo_root, capture_output=True)
+            return pr_url
+
+        logger.warning("  → gh pr create failed: %s", pr_result.stderr.strip())
+
+    except Exception as exc:
+        logger.warning("  → Real PR creation failed (%s) — using fallback URL", exc)
+
+    subprocess.run(["git", "checkout", "main"],
+                   cwd=Path(__file__).parent.parent, capture_output=True)
+    logger.info("  → PR URL (fallback): %s", fallback_url)
+    return fallback_url
 
 
 def step6_report(
